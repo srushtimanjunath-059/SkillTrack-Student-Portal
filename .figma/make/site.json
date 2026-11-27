@@ -1,0 +1,10 @@
+{
+  "description": "A student career-growth portal for discovering opportunities, tracking applications, managing skills and goals, and planning a path to future success.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
