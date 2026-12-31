@@ -1,7 +1,9 @@
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
+import net from 'node:net'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
@@ -26,6 +28,7 @@ react(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
       figmaLinkedPackageSourcemaps(),
+      skilltrackApiPlugin(),
     ],
     resolve: {
       alias: {
@@ -36,6 +39,12 @@ react(),
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
+      proxy: {
+        '/api': {
+          target: `http://localhost:${process.env.API_PORT || '8787'}`,
+          changeOrigin: true,
+        },
+      },
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {
         ignored: ['**/.figma/**'],
@@ -44,6 +53,12 @@ react(),
     preview: {
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
+      proxy: {
+        '/api': {
+          target: `http://localhost:${process.env.API_PORT || '8787'}`,
+          changeOrigin: true,
+        },
+      },
     },
   }
 })
@@ -446,6 +461,47 @@ function figmaLinkedPackageSourcemaps(): Plugin {
       })
       delete map.sourceRoot
       return { code: code.replace(sourceMappingUrl, ''), map }
+    },
+  }
+}
+
+/** Ensures the SkillTrack MySQL backend API is running during Vite dev. */
+function skilltrackApiPlugin(): Plugin {
+  let apiChild: ChildProcess | null = null
+
+  function isPortListening(port: number): Promise<boolean> {
+    return new Promise((resolve) => {
+      const socket = net.createConnection({ port, host: '127.0.0.1' })
+      socket.once('connect', () => {
+        socket.end()
+        resolve(true)
+      })
+      socket.once('error', () => resolve(false))
+    })
+  }
+
+  return {
+    name: 'skilltrack-api-plugin',
+    apply: 'serve',
+    async configureServer(server) {
+      const apiPort = Number(process.env.API_PORT || 8787)
+      const serverEntry = path.resolve(__dirname, 'server/index.mjs')
+      if (!fs.existsSync(serverEntry)) return
+      if (await isPortListening(apiPort)) return
+
+      apiChild = spawn(process.execPath, ['--env-file=.env', serverEntry], {
+        cwd: __dirname,
+        stdio: 'inherit',
+      })
+
+      const cleanup = () => {
+        if (apiChild && !apiChild.killed) {
+          apiChild.kill()
+          apiChild = null
+        }
+      }
+
+      server.httpServer?.once('close', cleanup)
     },
   }
 }

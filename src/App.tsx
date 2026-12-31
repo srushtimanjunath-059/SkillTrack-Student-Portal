@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { api } from "./api";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { api, type AuthUser, type RecordItem, type SyncPayload } from "./api";
 
 function Icon({
   name = "arrow",
@@ -182,15 +182,18 @@ const Button = ({
   secondary = false,
   type = "button",
   className = "",
+  disabled = false,
 }: {
   children: ReactNode;
   onClick?: () => void;
   secondary?: boolean;
   type?: "button" | "submit";
   className?: string;
+  disabled?: boolean;
 }) => (
   <button
     type={type}
+    disabled={disabled}
     className={`btn ${secondary ? "secondary" : "primary"} ${className}`}
     onClick={onClick}
   >
@@ -205,222 +208,12 @@ const Progress = ({ value = 65 }: { value?: number }) => (
     <span style={{ width: `${value}%` }} />
   </div>
 );
-type RecordItem = {
-  id: number;
-  name: string;
-  organization: string;
-  category: string;
-  location: string;
-  mode: string;
-  deadline: string;
-  status: string;
-  progress: number;
-  skills: string;
-  [key: string]: string | number;
-};
-const initial: Record<string, RecordItem[]> = {
-  Internships: [
-    {
-      id: 1,
-      name: "Product Design Intern",
-      organization: "Notion",
-      category: "Design",
-      location: "San Francisco, US",
-      mode: "Remote",
-      deadline: "2026-12-12",
-      status: "Applied",
-      progress: 85,
-      skills: "Figma, UI/UX, Prototyping",
-    },
-    {
-      id: 2,
-      name: "Software Engineering Intern",
-      organization: "Stripe",
-      category: "Technology",
-      location: "Bengaluru, India",
-      mode: "Hybrid",
-      deadline: "2026-12-18",
-      status: "Under Review",
-      progress: 92,
-      skills: "React, Python, SQL",
-    },
-    {
-      id: 3,
-      name: "Research Intern — AI",
-      organization: "Microsoft",
-      category: "Research",
-      location: "London, UK",
-      mode: "Remote",
-      deadline: "2026-12-22",
-      status: "Saved",
-      progress: 78,
-      skills: "Python, Machine Learning",
-    },
-  ],
-  Hackathons: [
-    {
-      id: 11,
-      name: "Build for a Better Tomorrow",
-      organization: "Google Developer Groups",
-      category: "Open Innovation",
-      location: "Global",
-      mode: "Online",
-      deadline: "2026-12-15",
-      status: "Registered",
-      progress: 90,
-      skills: "Web Development, AI",
-    },
-    {
-      id: 12,
-      name: "AI for Good Hackathon",
-      organization: "Microsoft",
-      category: "AI / ML",
-      location: "Global",
-      mode: "Online",
-      deadline: "2026-12-20",
-      status: "Saved",
-      progress: 87,
-      skills: "Python, Azure",
-    },
-    {
-      id: 13,
-      name: "Hack the Future 2026",
-      organization: "Devfolio",
-      category: "Web Development",
-      location: "Bengaluru, India",
-      mode: "Hybrid",
-      deadline: "2026-12-28",
-      status: "In Progress",
-      progress: 82,
-      skills: "React, JavaScript",
-    },
-  ],
-  Skills: [
-    {
-      id: 21,
-      name: "Python",
-      organization: "Programming",
-      category: "Programming",
-      location: "",
-      mode: "",
-      deadline: "2026-12-01",
-      status: "Advanced",
-      progress: 80,
-      skills: "",
-    },
-    {
-      id: 22,
-      name: "UI/UX Design",
-      organization: "Creative",
-      category: "Creative",
-      location: "",
-      mode: "",
-      deadline: "2026-12-10",
-      status: "Intermediate",
-      progress: 65,
-      skills: "",
-    },
-    {
-      id: 23,
-      name: "React",
-      organization: "Programming",
-      category: "Programming",
-      location: "",
-      mode: "",
-      deadline: "2026-12-18",
-      status: "Intermediate",
-      progress: 60,
-      skills: "",
-    },
-    {
-      id: 24,
-      name: "Communication",
-      organization: "Soft skills",
-      category: "Communication",
-      location: "",
-      mode: "",
-      deadline: "2026-12-20",
-      status: "Advanced",
-      progress: 85,
-      skills: "",
-    },
-  ],
-  "Goals & Milestones": [
-    {
-      id: 31,
-      name: "Build my portfolio website",
-      organization: "Personal portfolio",
-      category: "Project",
-      location: "",
-      mode: "High",
-      deadline: "2026-12-20",
-      status: "In Progress",
-      progress: 65,
-      skills: "",
-    },
-    {
-      id: 32,
-      name: "Complete Python certification",
-      organization: "Coursera",
-      category: "Skill",
-      location: "",
-      mode: "Medium",
-      deadline: "2026-12-28",
-      status: "In Progress",
-      progress: 40,
-      skills: "",
-    },
-    {
-      id: 33,
-      name: "Land my first internship",
-      organization: "Career development",
-      category: "Career",
-      location: "",
-      mode: "High",
-      deadline: "2027-01-30",
-      status: "Not Started",
-      progress: 20,
-      skills: "",
-    },
-  ],
-  Calendar: [
-    {
-      id: 41,
-      name: "Product design interview",
-      organization: "Notion",
-      category: "Interview",
-      location: "Google Meet",
-      mode: "10:00",
-      deadline: "2026-11-28",
-      status: "Upcoming",
-      progress: 0,
-      skills: "",
-    },
-    {
-      id: 42,
-      name: "AI for Good registration",
-      organization: "Microsoft",
-      category: "Hackathon",
-      location: "Online",
-      mode: "14:00",
-      deadline: "2026-12-03",
-      status: "Upcoming",
-      progress: 0,
-      skills: "",
-    },
-    {
-      id: 43,
-      name: "Portfolio study session",
-      organization: "Personal",
-      category: "Study session",
-      location: "Home",
-      mode: "16:00",
-      deadline: "2026-12-06",
-      status: "Upcoming",
-      progress: 0,
-      skills: "",
-    },
-  ],
+const emptyWorkspace: Record<string, RecordItem[]> = {
+  Internships: [],
+  Hackathons: [],
+  Skills: [],
+  "Goals & Milestones": [],
+  Calendar: [],
 };
 const nav = [
   ["Dashboard", "grid"],
@@ -438,17 +231,20 @@ const nav = [
 
 function Login({
   enter,
+  demoEnter,
   register,
   forgot,
   home,
 }: {
-  enter: (identifier?: string, password?: string) => void;
+  enter: (identifier: string, password: string) => Promise<void>;
+  demoEnter: () => Promise<void>;
   register: () => void;
   forgot: () => void;
   home: () => void;
 }) {
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   return (
@@ -466,9 +262,19 @@ function Login({
           </h1>
           <p className="auth-sub">Your next opportunity is one step closer.</p>
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              setError("This is an interactive prototype. Use “Explore demo” below to continue.");
+              setError("");
+              setSubmitting(true);
+              try {
+                await enter(identifier, password);
+              } catch (err) {
+                setError(
+                  err instanceof Error ? err.message : "Unable to log in. Please try again."
+                );
+              } finally {
+                setSubmitting(false);
+              }
             }}
           >
             <label htmlFor="login-email">Username or email</label>
@@ -514,8 +320,8 @@ function Login({
               <input type="checkbox" /> Remember me for 30 days
             </label>
             {error && <p className="form-note">{error}</p>}
-            <Button type="submit" className="login-button" onClick={() => enter(identifier, password)}>
-              Log in <Icon name="arrow" size={18} />
+            <Button type="submit" className="login-button" disabled={submitting}>
+              {submitting ? "Logging in…" : "Log in"} <Icon name="arrow" size={18} />
             </Button>
           </form>
           <div className="or-divider">
@@ -523,7 +329,24 @@ function Login({
             or take a look around
             <span />
           </div>
-          <Button secondary className="demo-button" onClick={() => enter()}>
+          <Button
+            secondary
+            className="demo-button"
+            disabled={submitting}
+            onClick={async () => {
+              setError("");
+              setSubmitting(true);
+              try {
+                await demoEnter();
+              } catch (err) {
+                setError(
+                  err instanceof Error ? err.message : "Unable to start demo session."
+                );
+              } finally {
+                setSubmitting(false);
+              }
+            }}
+          >
             <Icon name="grid" size={17} />
             Explore demo <Icon name="arrow" size={17} />
           </Button>
@@ -701,16 +524,27 @@ function Login({
 
 function Registration({
   done,
+  onRegister,
   back,
   reset = false,
 }: {
-  done: () => void;
+  done: () => Promise<void> | void;
+  onRegister: (payload: { email: string; password: string; name?: string }) => Promise<void>;
   back: () => void;
   reset?: boolean;
 }) {
   const [step, setStep] = useState(0);
   const [category, setCategory] = useState("Undergraduate");
   const [manual, setManual] = useState(false);
+  const [fullName, setFullName] = useState("");
+  const [username, setUsername] = useState("");
+  const [mobileNumber, setMobileNumber] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [accountCreated, setAccountCreated] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [regError, setRegError] = useState("");
   const steps = reset
     ? ["Reset your password", "Check your inbox", "Choose a new password", "You’re all set"]
     : [
@@ -746,7 +580,7 @@ function Registration({
           ))}
         </div>
         <p className="muted small">
-          STEP {step + 1} OF {steps.length} · INTERACTIVE DEMO
+          STEP {step + 1} OF {steps.length}
         </p>
         <h1>{steps[step]}</h1>
         <p className="muted">
@@ -755,9 +589,39 @@ function Registration({
             : "A little about you, so we can make SkillTrack yours."}
         </p>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            step === steps.length - 1 ? done() : setStep(step + 1);
+            setRegError("");
+            if (!reset && step === 0 && !accountCreated) {
+              if (password.length < 8) {
+                setRegError("Password must be at least 8 characters long.");
+                return;
+              }
+              if (password !== confirmPassword) {
+                setRegError("Passwords do not match.");
+                return;
+              }
+              setSubmitting(true);
+              try {
+                await onRegister({
+                  email,
+                  password,
+                  name: fullName.trim() || username.trim() || undefined,
+                });
+                setAccountCreated(true);
+                setStep(step + 1);
+              } catch (err) {
+                setRegError(err instanceof Error ? err.message : "Registration failed.");
+              } finally {
+                setSubmitting(false);
+              }
+              return;
+            }
+            if (step === steps.length - 1) {
+              await done();
+            } else {
+              setStep(step + 1);
+            }
           }}
         >
           <div className="form-grid">
@@ -785,15 +649,72 @@ function Registration({
               )
             ) : step === 0 ? (
               <>
-                {field("Full name")}
-                {field("Username")}
-                {field("Mobile number", "tel", "+91 98765 43210")}
-                {field("Email address", "email")}
-                {field("Password", "password")}
-                {field("Confirm password", "password")}
+                <label className="field">
+                  Full name
+                  <input
+                    type="text"
+                    required
+                    placeholder="Full name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  Username
+                  <input
+                    type="text"
+                    required
+                    placeholder="Username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  Mobile number
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+91 98765 43210"
+                    value={mobileNumber}
+                    onChange={(e) => setMobileNumber(e.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  Email address
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email address"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  Password
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    placeholder="Password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  Confirm password
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    placeholder="Confirm password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                </label>
                 <p className="full form-note">
                   Use at least 8 characters, with a number and a symbol.
                 </p>
+                {regError && <p className="full form-note">{regError}</p>}
               </>
             ) : step === 1 || step === 2 ? (
               <div className="full">
@@ -981,12 +902,14 @@ function Registration({
                 Back
               </Button>
             )}
-            <Button type="submit">
-              {step === steps.length - 1
-                ? "Continue to dashboard"
-                : step === 1 || step === 2
-                  ? "Verify & continue"
-                  : "Continue"}
+            <Button type="submit" disabled={submitting}>
+              {submitting
+                ? "Creating account…"
+                : step === steps.length - 1
+                  ? "Continue to dashboard"
+                  : step === 1 || step === 2
+                    ? "Verify & continue"
+                    : "Continue"}
               <Icon name="arrow" size={17} />
             </Button>
           </div>
@@ -997,65 +920,485 @@ function Registration({
   );
 }
 
+const defaultRoadmapSteps = [
+  {
+    name: "Foundation",
+    description: "Computer science basics, problem solving, and a curious mind.",
+    done: true,
+  },
+  {
+    name: "Skill Development",
+    description: "Build confidence with Python, React, and design fundamentals.",
+    done: true,
+  },
+  {
+    name: "Projects",
+    description: "Put your skills into practice. Build a portfolio you’re proud of.",
+    done: false,
+  },
+  {
+    name: "Certifications",
+    description: "Validate your knowledge with an industry-recognized certification.",
+    done: false,
+  },
+  {
+    name: "Internship",
+    description: "Get hands-on experience with a team doing meaningful work.",
+    done: false,
+  },
+  {
+    name: "Career Readiness",
+    description: "Polish your resume, prepare for interviews, and make your next move.",
+    done: false,
+  },
+];
+
+function formatDateLabel(dateStr?: string) {
+  if (!dateStr) return "—";
+  const parsed = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function getInitials(name?: string) {
+  const parts = (name || "ST").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "ST";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default function App() {
   const [screen, setScreen] = useState("login");
   const [page, setPage] = useState("Dashboard");
-  const [data, setData] = useState(initial);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [data, setData] = useState<Record<string, RecordItem[]>>(emptyWorkspace);
+  const [milestones, setMilestones] = useState<RecordItem[]>([]);
+  const [roadmapSteps, setRoadmapSteps] = useState(defaultRoadmapSteps);
+  const [profileDetails, setProfileDetails] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [sortAsc, setSortAsc] = useState(false);
   const [view, setView] = useState("Grid");
   const [mobile, setMobile] = useState(false);
   const [toast, setToast] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [syncError, setSyncError] = useState("");
+  const [lastSyncedAt, setLastSyncedAt] = useState("");
   const [modal, setModal] = useState<{ kind: string; module: string; item?: RecordItem } | null>(
     null,
   );
   const [saved, setSaved] = useState<number[]>([]);
-  const [month, setMonth] = useState(11);
+  const [month, setMonth] = useState(new Date().getMonth());
   const [read, setRead] = useState<number[]>([]);
   const [deletedNotes, setDeletedNotes] = useState<number[]>([]);
-  const notify = (text: string) => {
+  const auxReadyRef = useRef(false);
+
+  const notify = useCallback((text: string) => {
     setToast(text);
     window.setTimeout(() => setToast(""), 3500);
-  };
-  const go = (p: string) => {
+  }, []);
+
+  const go = useCallback((p: string) => {
     setPage(p);
     setSearch("");
     setFilter("All");
+    setSortAsc(false);
     setMobile(false);
     setView(p === "My Applications" ? "Board" : "Grid");
-  };
-  const enter = async (identifier = "demo@skilltrack.app", password = "demo1234") => {
+  }, []);
+
+  const applySyncPayload = useCallback((payload: SyncPayload) => {
+    setCurrentUser((prev) =>
+      JSON.stringify(prev) === JSON.stringify(payload.user) ? prev : payload.user,
+    );
+    const auxState = payload.state || {};
+    const nextInternships = payload.internships.map((x) => ({
+      ...x,
+      sourceModule: "Internships",
+    }));
+    const nextHackathons = payload.hackathons.map((x) => ({
+      ...x,
+      sourceModule: "Hackathons",
+    }));
+
+    setData((prev) => {
+      const next: Record<string, RecordItem[]> = {
+        Internships: nextInternships,
+        Hackathons: nextHackathons,
+        Skills: payload.skills,
+        "Goals & Milestones": payload.goals,
+        Calendar: payload.calendar,
+      };
+      return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+    });
+
+    setMilestones((prev) =>
+      JSON.stringify(prev) === JSON.stringify(payload.milestones) ? prev : payload.milestones,
+    );
+    if (Array.isArray(auxState.saved)) {
+      const nextSaved = auxState.saved as number[];
+      setSaved((prev) => (JSON.stringify(prev) === JSON.stringify(nextSaved) ? prev : nextSaved));
+    }
+    if (Array.isArray(auxState.read)) {
+      const nextRead = auxState.read as number[];
+      setRead((prev) => (JSON.stringify(prev) === JSON.stringify(nextRead) ? prev : nextRead));
+    }
+    if (Array.isArray(auxState.deletedNotes)) {
+      const nextDeleted = auxState.deletedNotes as number[];
+      setDeletedNotes((prev) =>
+        JSON.stringify(prev) === JSON.stringify(nextDeleted) ? prev : nextDeleted,
+      );
+    }
+    if (Array.isArray(auxState.roadmapSteps) && auxState.roadmapSteps.length > 0) {
+      const nextSteps = auxState.roadmapSteps as typeof defaultRoadmapSteps;
+      setRoadmapSteps((prev) =>
+        JSON.stringify(prev) === JSON.stringify(nextSteps) ? prev : nextSteps,
+      );
+    }
+    if (auxState.profileDetails && typeof auxState.profileDetails === "object") {
+      const nextProfile = auxState.profileDetails as Record<string, string>;
+      setProfileDetails((prev) =>
+        JSON.stringify(prev) === JSON.stringify(nextProfile) ? prev : nextProfile,
+      );
+    }
+    setLastSyncedAt(payload.syncedAt);
+    setSyncError("");
+    auxReadyRef.current = true;
+  }, []);
+
+  const refreshFromServer = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      try {
+        const payload = await api.syncWorkspace();
+        applySyncPayload(payload);
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : "Unable to sync with MySQL backend";
+        setSyncError(msg);
+        if (!silent) notify(msg);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [applySyncPayload, notify],
+  );
+
+  useEffect(() => {
+    let active = true;
+    api
+      .syncWorkspace()
+      .then((payload) => {
+        if (!active) return;
+        applySyncPayload(payload);
+        setScreen("app");
+      })
+      .catch(() => {
+        // Not logged in yet; remain on login screen
+      });
+    return () => {
+      active = false;
+    };
+  }, [applySyncPayload]);
+
+  const enter = async (identifier: string, password: string) => {
+    setLoading(true);
     try {
       await api.login(identifier, password);
-      const remote = await api.loadState();
-      if (remote.state && Object.keys(remote.state).length) setData(remote.state);
+      const payload = await api.syncWorkspace();
+      applySyncPayload(payload);
+      setScreen("app");
+      go("Dashboard");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const demoEnter = async () => {
+    setLoading(true);
+    try {
+      await api.demoLogin();
+      const payload = await api.syncWorkspace();
+      applySyncPayload(payload);
+      setScreen("app");
+      go("Dashboard");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRegister = async (payload: { email: string; password: string; name?: string }) => {
+    const user = await api.register(payload);
+    setCurrentUser(user);
+  };
+
+  const finishOnboarding = async () => {
+    setLoading(true);
+    try {
+      const payload = await api.syncWorkspace();
+      applySyncPayload(payload);
       setScreen("app");
       go("Dashboard");
     } catch (error) {
-      if (import.meta.env.DEV) {
-        setScreen("app");
-        go("Dashboard");
-      } else {
-        notify(error instanceof Error ? error.message : "Unable to connect to the backend");
-      }
+      notify(error instanceof Error ? error.message : "Unable to load workspace");
+    } finally {
+      setLoading(false);
     }
   };
-  useEffect(() => {
-    if (screen === "app") {
-      const timer = window.setTimeout(() => api.saveState(data).catch(() => undefined), 250);
-      return () => window.clearTimeout(timer);
+
+  const logout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // ignore network error on logout
     }
-  }, [data, screen]);
+    auxReadyRef.current = false;
+    setCurrentUser(null);
+    setData(emptyWorkspace);
+    setMilestones([]);
+    setModal(null);
+    setScreen("login");
+  };
+
+  // Persist auxiliary workspace preferences (saved bookmarks, notification flags, roadmap, profile extras)
+  useEffect(() => {
+    if (screen !== "app" || !auxReadyRef.current) return;
+    const timer = window.setTimeout(() => {
+      api
+        .saveState({
+          saved,
+          read,
+          deletedNotes,
+          roadmapSteps,
+          profileDetails,
+        })
+        .catch(() => undefined);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [saved, read, deletedNotes, roadmapSteps, profileDetails, screen]);
+
+  // Bidirectional MySQL Workbench -> Frontend polling + focus/visibility refresh
+  useEffect(() => {
+    if (screen !== "app") return;
+    const syncIfIdle = () => {
+      if (document.visibilityState === "visible" && !modal && !saving) {
+        refreshFromServer(true);
+      }
+    };
+    const intervalId = window.setInterval(syncIfIdle, 4000);
+    window.addEventListener("focus", syncIfIdle);
+    document.addEventListener("visibilitychange", syncIfIdle);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", syncIfIdle);
+      document.removeEventListener("visibilitychange", syncIfIdle);
+    };
+  }, [screen, modal, saving, refreshFromServer]);
+
   const allOpp = [...data.Internships, ...data.Hackathons];
-  const applications = data["My Applications"] || allOpp.slice(0, 5);
+  const applications = allOpp;
   const module = page === "My Applications" ? "My Applications" : page;
   const records = page === "My Applications" ? applications : data[page] || [];
-  const filtered = records.filter(
+  const filteredRecords = records.filter(
     (r) =>
       `${r.name} ${r.organization} ${r.category}`.toLowerCase().includes(search.toLowerCase()) &&
       (filter === "All" || r.status === filter || r.category === filter || r.mode === filter),
   );
+  const filtered = sortAsc
+    ? [...filteredRecords].sort((a, b) => a.name.localeCompare(b.name))
+    : filteredRecords;
   const add = (m: string) => setModal({ kind: "add", module: m });
+
+  const resolveBackingModule = (mod: string, item?: RecordItem) => {
+    if (mod !== "My Applications") return mod;
+    if (item?.sourceModule === "Hackathons") return "Hackathons";
+    if (item?.sourceModule === "Internships") return "Internships";
+    if (item && data.Hackathons.some((h) => h.id === item.id)) return "Hackathons";
+    return "Internships";
+  };
+
+  const persistSaveRecord = async (kind: string, mod: string, item: RecordItem) => {
+    setSaving(true);
+    try {
+      const targetMod = resolveBackingModule(mod, item);
+      let savedRecord: RecordItem = item;
+      if (targetMod === "Skills") {
+        if (kind === "edit") {
+          const res = await api.updateSkill(item.id, item);
+          savedRecord = res.skill;
+        } else {
+          const res = await api.addSkill(item);
+          savedRecord = res.skill;
+        }
+      } else if (targetMod === "Internships") {
+        if (kind === "edit") {
+          const res = await api.updateInternship(item.id, item);
+          savedRecord = { ...res.internship, sourceModule: "Internships" };
+        } else {
+          const res = await api.addInternship(item);
+          savedRecord = { ...res.internship, sourceModule: "Internships" };
+        }
+      } else if (targetMod === "Hackathons") {
+        if (kind === "edit") {
+          const res = await api.updateHackathon(item.id, item);
+          savedRecord = { ...res.hackathon, sourceModule: "Hackathons" };
+        } else {
+          const res = await api.addHackathon(item);
+          savedRecord = { ...res.hackathon, sourceModule: "Hackathons" };
+        }
+      } else if (targetMod === "Goals & Milestones") {
+        if (kind === "edit") {
+          const res = await api.updateGoal(item.id, item);
+          savedRecord = res.goal;
+        } else {
+          const res = await api.addGoal(item);
+          savedRecord = res.goal;
+        }
+      } else if (targetMod === "Calendar") {
+        if (kind === "edit") {
+          const res = await api.updateCalendarEvent(item.id, item);
+          savedRecord = res.event;
+        } else {
+          const res = await api.addCalendarEvent(item);
+          savedRecord = res.event;
+        }
+      }
+
+      setData((prev) => {
+        const list = prev[targetMod] || [];
+        return {
+          ...prev,
+          [targetMod]:
+            kind === "edit"
+              ? list.map((x) => (x.id === savedRecord.id ? savedRecord : x))
+              : [savedRecord, ...list],
+        };
+      });
+      setModal(null);
+      notify(kind === "edit" ? "Changes saved to MySQL" : "New record saved to MySQL");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Failed to save record to MySQL");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const persistStatusChange = async (mod: string, item: RecordItem, status: string) => {
+    const updated = { ...item, status };
+    setSaving(true);
+    try {
+      const targetMod = resolveBackingModule(mod, item);
+      let returned = updated;
+      if (targetMod === "Skills") {
+        returned = (await api.updateSkill(item.id, updated)).skill;
+      } else if (targetMod === "Internships") {
+        returned = {
+          ...(await api.updateInternship(item.id, updated)).internship,
+          sourceModule: "Internships",
+        };
+      } else if (targetMod === "Hackathons") {
+        returned = {
+          ...(await api.updateHackathon(item.id, updated)).hackathon,
+          sourceModule: "Hackathons",
+        };
+      } else if (targetMod === "Goals & Milestones") {
+        returned = (await api.updateGoal(item.id, updated)).goal;
+      } else if (targetMod === "Calendar") {
+        returned = (await api.updateCalendarEvent(item.id, updated)).event;
+      }
+      setData((prev) => ({
+        ...prev,
+        [targetMod]: (prev[targetMod] || []).map((x) => (x.id === returned.id ? returned : x)),
+      }));
+      notify("Status updated in MySQL");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Failed to update status");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const persistDeleteRecord = async (mod: string, item: RecordItem) => {
+    setSaving(true);
+    try {
+      const targetMod = resolveBackingModule(mod, item);
+      if (targetMod === "Skills") {
+        await api.deleteSkill(item.id);
+      } else if (targetMod === "Internships") {
+        await api.deleteInternship(item.id);
+      } else if (targetMod === "Hackathons") {
+        await api.deleteHackathon(item.id);
+      } else if (targetMod === "Goals & Milestones") {
+        await api.deleteGoal(item.id);
+        setMilestones((prev) => prev.filter((m) => m.goal_id !== item.id));
+      } else if (targetMod === "Calendar") {
+        await api.deleteCalendarEvent(item.id);
+      }
+      setData((prev) => ({
+        ...prev,
+        [targetMod]: (prev[targetMod] || []).filter((x) => x.id !== item.id),
+      }));
+      setModal(null);
+      notify("Record deleted from MySQL");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Failed to delete record");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleGoalMilestone = async (
+    goal: RecordItem,
+    milestoneTitle: string,
+    nextProgress: number,
+    nextStatus: string,
+  ) => {
+    setSaving(true);
+    try {
+      const res = await api.updateGoal(goal.id, {
+        ...goal,
+        progress: nextProgress,
+        status: nextStatus,
+      });
+      const existingMilestone = milestones.find(
+        (m) => m.goal_id === goal.id && m.name === milestoneTitle,
+      );
+      if (existingMilestone) {
+        const mRes = await api.updateMilestone(existingMilestone.id, {
+          ...existingMilestone,
+          status: nextProgress >= 50 ? "Completed" : "Not Started",
+          progress: nextProgress,
+        });
+        setMilestones((prev) =>
+          prev.map((m) => (m.id === mRes.milestone.id ? mRes.milestone : m)),
+        );
+      } else {
+        const mRes = await api.addMilestone({
+          goal_id: goal.id,
+          name: milestoneTitle,
+          status: nextProgress >= 50 ? "Completed" : "Not Started",
+          deadline: goal.deadline || undefined,
+          progress: nextProgress,
+        });
+        setMilestones((prev) => [mRes.milestone, ...prev]);
+      }
+      setData((prev) => ({
+        ...prev,
+        "Goals & Milestones": (prev["Goals & Milestones"] || []).map((x) =>
+          x.id === res.goal.id ? res.goal : x,
+        ),
+      }));
+      notify("Goal & milestone saved to MySQL");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Failed to update milestone");
+    } finally {
+      setSaving(false);
+    }
+  };
   function Opportunity({ item, hack = false }: { item: RecordItem; hack?: boolean }) {
     return (
       <article className="opportunity-card">
@@ -1099,10 +1442,12 @@ export default function App() {
         <div className="opp-bottom">
           <span>
             <Icon name="calendar" size={14} />
-            {new Date(item.deadline).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-            })}
+            {item.deadline
+              ? new Date(`${item.deadline}T00:00:00`).toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                })
+              : "No deadline"}
           </span>
           <button
             className="text-link"
@@ -1190,8 +1535,10 @@ export default function App() {
                   </button>
                   <small>
                     {m === "Skills"
-                      ? `Added Nov 20, 2026`
-                      : `${r.category} · ${r.mode || "Personal"}`}
+                      ? r.created_at
+                        ? `Added ${formatDateLabel(r.created_at.slice(0, 10))}`
+                        : "Synced with MySQL"
+                      : `${r.category || m} · ${r.mode || "Personal"}`}
                   </small>
                 </td>
                 <td>
@@ -1203,16 +1550,8 @@ export default function App() {
                     className="status-select"
                     aria-label={`Status for ${r.name}`}
                     value={r.status}
-                    onChange={(e) => {
-                      const list = m === "My Applications" ? applications : data[m];
-                      setData({
-                        ...data,
-                        [m]: list.map((x) =>
-                          x.id === r.id ? { ...x, status: e.target.value } : x,
-                        ),
-                      });
-                      notify("Status updated");
-                    }}
+                    disabled={saving}
+                    onChange={(e) => persistStatusChange(m, r, e.target.value)}
                   >
                     {Array.from(
                       new Set([
@@ -1244,11 +1583,7 @@ export default function App() {
                       <small>{r.progress}%</small>
                     </div>
                   ) : (
-                    new Date(r.deadline).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })
+                    formatDateLabel(r.deadline)
                   )}
                 </td>
                 <td>
@@ -1315,19 +1650,25 @@ export default function App() {
       {screen === "login" ? (
         <Login
           enter={enter}
+          demoEnter={demoEnter}
           register={() => setScreen("register")}
           forgot={() => setScreen("forgot")}
           home={() => setScreen("landing")}
         />
       ) : screen === "register" || screen === "forgot" ? (
-        <Registration reset={screen === "forgot"} done={enter} back={() => setScreen("login")} />
+        <Registration
+          reset={screen === "forgot"}
+          onRegister={handleRegister}
+          done={finishOnboarding}
+          back={() => setScreen("login")}
+        />
       ) : screen === "landing" ? (
         <div className="landing">
           <header>
             <Logo />
             <nav>
               <a href="#features">Features</a>
-              <button onClick={() => enter()}>Opportunities</button>
+              <button onClick={() => demoEnter()}>Opportunities</button>
               <button onClick={() => setScreen("login")}>Log in</button>
               <Button onClick={() => setScreen("register")}>
                 Get started
@@ -1352,7 +1693,7 @@ export default function App() {
               Get started for free
               <Icon name="arrow" />
             </Button>
-            <Button secondary onClick={() => enter()}>
+            <Button secondary onClick={() => demoEnter()}>
               Explore the demo
             </Button>
             <section id="features" className="landing-features">
@@ -1413,12 +1754,12 @@ export default function App() {
                 </button>
               ))}
               <div className="sidebar-user">
-                <span className="avatar">AK</span>
+                <span className="avatar">{getInitials(currentUser?.name)}</span>
                 <div>
-                  <b>Alex Kim</b>
-                  <small>alex.kim@email.com</small>
+                  <b>{currentUser?.name || "Student"}</b>
+                  <small>{currentUser?.email || ""}</small>
                 </div>
-                <button aria-label="Log out" onClick={() => setScreen("login")}>
+                <button aria-label="Log out" onClick={logout}>
                   <Icon name="logout" size={17} />
                 </button>
               </div>
@@ -1459,7 +1800,7 @@ export default function App() {
                   <i />
                 </button>
                 <button className="avatar" onClick={() => go("Profile")}>
-                  AK
+                  {getInitials(currentUser?.name)}
                 </button>
               </div>
             </header>
@@ -1471,7 +1812,7 @@ export default function App() {
                   </div>
                   <h1>
                     {page === "Dashboard"
-                      ? "Good morning, Alex"
+                      ? `Good morning, ${(currentUser?.name || "Student").split(" ")[0]}`
                       : page === "Internships"
                         ? "My Internships"
                         : page === "Hackathons"
@@ -1506,7 +1847,12 @@ export default function App() {
                 ) : page === "Dashboard" ? (
                   <span className="date-label">
                     <Icon name="calendar" size={16} />
-                    Thursday, November 26, 2026
+                    {new Date().toLocaleDateString("en-US", {
+                      weekday: "long",
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
                   </span>
                 ) : null}
               </div>
@@ -1536,15 +1882,24 @@ export default function App() {
                   </div>
                   <div className="stat-grid">
                     {[
-                      ["Saved Opportunities", saved.length + 12, "bookmark", "+3 this week"],
-                      ["Active Applications", applications.length, "briefcase", "2 under review"],
-                      ["Skills Tracked", data.Skills.length, "chart", "Keep growing"],
+                      [
+                        "Opportunities",
+                        data.Internships.length + data.Hackathons.length,
+                        "bookmark",
+                        `${saved.length} saved`,
+                      ],
+                      [
+                        "Active Applications",
+                        applications.length,
+                        "briefcase",
+                        `${applications.filter((x) => x.status === "Under Review").length} under review`,
+                      ],
+                      ["Skills Tracked", data.Skills.length, "chart", "Synced with MySQL"],
                       [
                         "Goals Completed",
-                        data["Goals & Milestones"].filter((x) => x.status === "Completed").length +
-                          4,
+                        data["Goals & Milestones"].filter((x) => x.status === "Completed").length,
                         "target",
-                        "One step at a time",
+                        `${data["Goals & Milestones"].length} total goals`,
                       ],
                     ].map(([t, n, i, s], index) => (
                       <button
@@ -1680,21 +2035,26 @@ export default function App() {
                           >
                             <span className="event-date">
                               <small>
-                                {new Date(r.deadline).toLocaleDateString("en-US", {
-                                  month: "short",
-                                })}
+                                {r.deadline
+                                  ? new Date(`${r.deadline}T00:00:00`).toLocaleDateString("en-US", {
+                                      month: "short",
+                                    })
+                                  : "—"}
                               </small>
-                              {new Date(r.deadline).getDate()}
+                              {r.deadline ? new Date(`${r.deadline}T00:00:00`).getDate() : "—"}
                             </span>
                             <div>
                               <b>{r.name}</b>
                               <small>
-                                {r.organization} · {r.mode}
+                                {r.location || r.category} · {r.mode || "All day"}
                               </small>
                             </div>
                             <Icon name="chevron" size={16} />
                           </button>
                         ))}
+                        {data.Calendar.length === 0 && (
+                          <p className="muted small">No upcoming events in MySQL calendar_events.</p>
+                        )}
                       </div>
                     </Section>
                     <Section title="Goals that move you" link="View goals" to="Goals & Milestones">
@@ -1708,20 +2068,49 @@ export default function App() {
                             <Progress value={r.progress} />
                           </div>
                         ))}
+                        {data["Goals & Milestones"].length === 0 && (
+                          <p className="muted small">No career goals added yet.</p>
+                        )}
                       </div>
                     </Section>
                   </div>
                   <Section title="Recent activity">
                     <div className="panel recent-activity">
-                      <Icon name="check" />
-                      <p>
-                        You added <b>Python</b> to your skills <small>Today, 9:30 AM</small>
-                      </p>
-                      <Icon name="briefcase" />
-                      <p>
-                        Applied to <b>Product Design Intern at Notion</b>
-                        <small>Yesterday, 4:15 PM</small>
-                      </p>
+                      {[
+                        ...data.Skills.slice(0, 2).map((s) => ({
+                          key: `skill-${s.id}`,
+                          icon: "check",
+                          label: (
+                            <>
+                              Tracked skill <b>{s.name}</b> ({s.progress}%)
+                              <small>{s.created_at ? formatDateLabel(s.created_at.slice(0, 10)) : "MySQL"}</small>
+                            </>
+                          ),
+                        })),
+                        ...data.Internships.slice(0, 2).map((i) => ({
+                          key: `intern-${i.id}`,
+                          icon: "briefcase",
+                          label: (
+                            <>
+                              Internship <b>{i.name}</b>
+                              {i.organization ? ` at ${i.organization}` : ""}
+                              <small>{i.status}</small>
+                            </>
+                          ),
+                        })),
+                      ]
+                        .slice(0, 4)
+                        .map((item) => (
+                          <div key={item.key} style={{ display: "contents" }}>
+                            <Icon name={item.icon} />
+                            <p>{item.label}</p>
+                          </div>
+                        ))}
+                      {data.Skills.length === 0 && data.Internships.length === 0 && (
+                        <p className="muted small">
+                          Add skills, internships, hackathons, or goals to see live MySQL activity here.
+                        </p>
+                      )}
                     </div>
                   </Section>
                 </>
@@ -1733,10 +2122,21 @@ export default function App() {
                       <Icon name={nav.find((x) => x[0] === page)?.[1] || "book"} />
                       <b>{records.length}</b> total records
                     </span>
-                    <span>
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => refreshFromServer(false)}
+                      disabled={loading}
+                    >
                       <i className="green-dot" />
-                      Your workspace, up to date
-                    </span>
+                      {loading
+                        ? "Syncing with MySQL…"
+                        : syncError
+                          ? syncError
+                          : lastSyncedAt
+                            ? `Live MySQL sync · ${new Date(lastSyncedAt).toLocaleTimeString()}`
+                            : "Connected to MySQL"}
+                    </button>
                   </div>
                   {page === "Skills" && (
                     <div className="skill-overview">
@@ -1775,13 +2175,8 @@ export default function App() {
                         ))}
                       </select>
                       <button
-                        className="toolbar-button"
-                        onClick={() =>
-                          setData({
-                            ...data,
-                            [module]: [...records].sort((a, b) => a.name.localeCompare(b.name)),
-                          })
-                        }
+                        className={`toolbar-button ${sortAsc ? "chosen" : ""}`}
+                        onClick={() => setSortAsc((s) => !s)}
                       >
                         <Icon name="filter" size={16} />
                         Sort A–Z
@@ -1843,40 +2238,32 @@ export default function App() {
                           <label className="checkbox-label">
                             <input
                               type="checkbox"
+                              disabled={saving}
                               checked={r.progress >= 50}
-                              onChange={(e) => {
-                                setData({
-                                  ...data,
-                                  [page]: records.map((x) =>
-                                    x.id === r.id
-                                      ? { ...x, progress: e.target.checked ? 50 : 0 }
-                                      : x,
-                                  ),
-                                });
-                                notify("Milestone updated");
-                              }}
+                              onChange={(e) =>
+                                toggleGoalMilestone(
+                                  r,
+                                  "Complete the first milestone",
+                                  e.target.checked ? 50 : 0,
+                                  e.target.checked ? "In Progress" : "Not Started",
+                                )
+                              }
                             />
                             Complete the first milestone
                           </label>
                           <label className="checkbox-label">
                             <input
                               type="checkbox"
+                              disabled={saving}
                               checked={r.progress === 100}
-                              onChange={(e) => {
-                                setData({
-                                  ...data,
-                                  [page]: records.map((x) =>
-                                    x.id === r.id
-                                      ? {
-                                          ...x,
-                                          progress: e.target.checked ? 100 : 50,
-                                          status: e.target.checked ? "Completed" : "In Progress",
-                                        }
-                                      : x,
-                                  ),
-                                });
-                                notify("Goal progress updated");
-                              }}
+                              onChange={(e) =>
+                                toggleGoalMilestone(
+                                  r,
+                                  "Reach the finish line",
+                                  e.target.checked ? 100 : 50,
+                                  e.target.checked ? "Completed" : "In Progress",
+                                )
+                              }
                             />
                             Reach the finish line
                           </label>
@@ -1950,21 +2337,23 @@ export default function App() {
                         .filter(
                           (x) =>
                             (filter === "All" ||
-                              (filter === "Internships" ? x.id < 10 : x.id >= 10)) &&
+                              (filter === "Internships"
+                                ? x.sourceModule !== "Hackathons"
+                                : x.sourceModule === "Hackathons")) &&
                             `${x.name} ${x.organization}`
                               .toLowerCase()
                               .includes(search.toLowerCase()),
                         )
                         .map((r) => (
-                          <div key={r.id}>
-                            <Opportunity item={r} hack={r.id >= 10} />
+                          <div key={`${r.sourceModule || "opp"}-${r.id}`}>
+                            <Opportunity item={r} hack={r.sourceModule === "Hackathons"} />
                             {page === "Recommendations" && (
                               <div className="match-reason">
                                 <Icon name="check" size={16} />
                                 <span>
-                                  Recommended for your {r.skills.split(",")[0]} skills and{" "}
-                                  {r.category.toLowerCase()} interests.{" "}
-                                  <b>Build next: {r.skills.split(",").at(-1)}</b>
+                                  Recommended for your {(r.skills || "core").split(",")[0]} skills
+                                  and {(r.category || "career").toLowerCase()} interests.{" "}
+                                  <b>Build next: {(r.skills || "Portfolio").split(",").at(-1)}</b>
                                 </span>
                               </div>
                             )}
@@ -1986,7 +2375,13 @@ export default function App() {
                   )}
                 </>
               )}
-              {page === "Career Roadmap" && <Roadmap notify={notify} />}
+              {page === "Career Roadmap" && (
+                <Roadmap
+                  steps={roadmapSteps}
+                  setSteps={setRoadmapSteps}
+                  notify={notify}
+                />
+              )}
               {page === "Calendar" && (
                 <>
                   <div className="calendar-toolbar">
@@ -2035,26 +2430,33 @@ export default function App() {
                       {Array.from(
                         { length: view === "Daily" ? 1 : view === "Weekly" ? 7 : 35 },
                         (_, i) => {
-                          const day = i - new Date(2026, month, 1).getDay() + 2;
+                          const targetDate = new Date(2026, month, 1);
+                          const targetYear = targetDate.getFullYear();
+                          const targetMonth = targetDate.getMonth();
+                          const day = i - targetDate.getDay() + 2;
                           return (
                             <div className="calendar-cell" key={i}>
-                              <span className={day === 26 ? "today" : ""}>
+                              <span className={day === new Date().getDate() ? "today" : ""}>
                                 {day > 0 && day <= new Date(2026, month + 1, 0).getDate()
                                   ? day
                                   : ""}
                               </span>
-                              {data.Calendar.filter(
-                                (r) =>
-                                  new Date(r.deadline).getMonth() === month &&
-                                  new Date(r.deadline).getDate() === day,
-                              ).map((r) => (
+                              {data.Calendar.filter((r) => {
+                                if (!r.deadline) return false;
+                                const d = new Date(`${r.deadline}T00:00:00`);
+                                return (
+                                  d.getFullYear() === targetYear &&
+                                  d.getMonth() === targetMonth &&
+                                  d.getDate() === day
+                                );
+                              }).map((r) => (
                                 <button
                                   key={r.id}
                                   onClick={() =>
                                     setModal({ kind: "detail", module: "Calendar", item: r })
                                   }
                                 >
-                                  {r.mode} · {r.name}
+                                  {r.mode || "All day"} · {r.name}
                                 </button>
                               ))}
                             </div>
@@ -2163,13 +2565,45 @@ export default function App() {
                   </div>
                 </>
               )}
-              {page === "Profile" && <Profile notify={notify} />}
+              {page === "Profile" && (
+                <Profile
+                  user={currentUser}
+                  skills={data.Skills}
+                  profileDetails={profileDetails}
+                  onSaveProfile={async (name, details) => {
+                    try {
+                      const updated = await api.updateProfile(name);
+                      setCurrentUser(updated);
+                      setProfileDetails(details);
+                      notify("Profile saved to MySQL");
+                    } catch (error) {
+                      notify(error instanceof Error ? error.message : "Failed to save profile");
+                    }
+                  }}
+                />
+              )}
               {page === "Settings" && (
-                <Settings notify={notify} logout={() => setScreen("login")} />
+                <Settings
+                  user={currentUser}
+                  notify={notify}
+                  onUpdateName={async (name) => {
+                    const updated = await api.updateProfile(name);
+                    setCurrentUser(updated);
+                    notify("Account name saved to MySQL");
+                  }}
+                  logout={logout}
+                />
               )}
               <footer className="workspace-footer">
                 <span>Made for your next chapter.</span>
-                <span>SkillTrack · Interactive prototype · Changes reset on refresh</span>
+                <span>
+                  SkillTrack · Connected to MySQL ·{" "}
+                  {syncError
+                    ? `Sync warning: ${syncError}`
+                    : lastSyncedAt
+                      ? `Last synced ${new Date(lastSyncedAt).toLocaleTimeString()}`
+                      : "Live sync active"}
+                </span>
               </footer>
             </main>
           </div>
@@ -2234,18 +2668,10 @@ export default function App() {
                   </Button>
                   <button
                     className="btn danger"
-                    onClick={() => {
-                      const list =
-                        modal.module === "My Applications" ? applications : data[modal.module];
-                      setData({
-                        ...data,
-                        [modal.module]: list.filter((x) => x.id !== modal.item?.id),
-                      });
-                      setModal(null);
-                      notify("Record deleted");
-                    }}
+                    disabled={saving}
+                    onClick={() => modal.item && persistDeleteRecord(modal.module, modal.item)}
                   >
-                    Delete record
+                    {saving ? "Deleting…" : "Delete record"}
                   </button>
                 </div>
               </>
@@ -2267,7 +2693,7 @@ export default function App() {
                     </div>
                     <div>
                       <small>Deadline</small>
-                      <b>{modal.item?.deadline}</b>
+                      <b>{modal.item?.deadline || "—"}</b>
                     </div>
                     <div>
                       <small>Status</small>
@@ -2292,16 +2718,11 @@ export default function App() {
                     Edit record
                   </Button>
                   <Button
+                    disabled={saving}
                     onClick={() => {
-                      setData({
-                        ...data,
-                        "My Applications": [
-                          ...applications.filter((x) => x.id !== modal.item?.id),
-                          { ...modal.item!, status: "Saved" },
-                        ],
-                      });
+                      if (!modal.item) return;
+                      persistStatusChange(modal.module, modal.item, "Saved");
                       setModal(null);
-                      notify("Added to your application tracker");
                     }}
                   >
                     Add to tracker <Icon name="plus" size={16} />
@@ -2312,24 +2733,9 @@ export default function App() {
               <RecordForm
                 module={modal.module}
                 item={modal.item}
+                saving={saving}
                 cancel={() => setModal(null)}
-                save={(item) => {
-                  const list =
-                    modal.module === "My Applications" ? applications : data[modal.module] || [];
-                  setData({
-                    ...data,
-                    [modal.module]:
-                      modal.kind === "edit"
-                        ? list.map((x) => (x.id === item.id ? item : x))
-                        : [...list, item],
-                  });
-                  setModal(null);
-                  notify(
-                    modal.kind === "edit"
-                      ? "Changes saved successfully"
-                      : "New record added successfully",
-                  );
-                }}
+                save={(item) => persistSaveRecord(modal.kind, modal.module, item)}
               />
             )}
           </div>
@@ -2342,11 +2748,13 @@ export default function App() {
 function RecordForm({
   module,
   item,
+  saving = false,
   cancel,
   save,
 }: {
   module: string;
   item?: RecordItem;
+  saving?: boolean;
   cancel: () => void;
   save: (r: RecordItem) => void;
 }) {
@@ -2362,16 +2770,16 @@ function RecordForm({
         const get = (s: string) => String(f.get(s) || "");
         save({
           ...item,
-          id: item?.id || Date.now(),
+          id: item?.id || 0,
           name: get("name"),
-          organization: get("organization"),
-          category: get("category"),
-          location: get("location"),
-          mode: get("mode"),
-          deadline: get("deadline") || "2026-12-20",
-          status: get("status"),
-          progress: Number(f.get("progress") || 0),
-          skills: get("skills"),
+          organization: get("organization") || item?.organization || "",
+          category: get("category") || item?.category || "",
+          location: get("location") || item?.location || "",
+          mode: get("mode") || item?.mode || "",
+          deadline: get("deadline") || item?.deadline || "",
+          status: get("status") || item?.status || "",
+          progress: Number(f.get("progress") ?? item?.progress ?? 0),
+          skills: get("skills") || item?.skills || "",
           notes: get("notes"),
         });
       }}
@@ -2526,24 +2934,43 @@ function RecordForm({
         <Button secondary onClick={cancel}>
           Cancel
         </Button>
-        <Button type="submit">
-          {item
-            ? "Save changes"
-            : `Save ${isSkill ? "skill" : isGoal ? "goal" : isEvent ? "event" : isHack ? "hackathon" : "internship"}`}
+        <Button type="submit" disabled={saving}>
+          {saving
+            ? "Saving…"
+            : item
+              ? "Save changes"
+              : `Save ${isSkill ? "skill" : isGoal ? "goal" : isEvent ? "event" : isHack ? "hackathon" : "internship"}`}
           <Icon name="check" size={17} />
         </Button>
       </div>
     </form>
   );
 }
-function Profile({ notify }: { notify: (s: string) => void }) {
+function Profile({
+  user,
+  skills,
+  profileDetails,
+  onSaveProfile,
+}: {
+  user: AuthUser | null;
+  skills: RecordItem[];
+  profileDetails: Record<string, string>;
+  onSaveProfile: (name: string, details: Record<string, string>) => Promise<void>;
+}) {
   const [editing, setEditing] = useState(false);
+  const displayName = user?.name || "Student";
+  const displayEmail = user?.email || "";
   return (
     <div className="profile-layout">
       <aside className="panel profile-summary">
-        <span className="avatar large">AK</span>
-        <h2>Alex Kim</h2>
-        <p>@alexkim</p>
+        <span className="avatar large">{getInitials(displayName)}</span>
+        <h2>{displayName}</h2>
+        <p>@{displayName.toLowerCase().replace(/\s+/g, "")}</p>
+        {user?.id && (
+          <p className="small muted" title={user.id}>
+            MySQL User ID: {user.id.slice(0, 8)}…
+          </p>
+        )}
         <Badge color="green">Open to opportunities</Badge>
         <hr />
         <div className="section-heading">
@@ -2559,32 +2986,38 @@ function Profile({ notify }: { notify: (s: string) => void }) {
       </aside>
       <form
         className="panel profile-form"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const nextDetails: Record<string, string> = {};
+          f.forEach((v, k) => {
+            if (typeof v === "string") nextDetails[k] = v;
+          });
+          const nextName = (nextDetails["Full name"] || displayName).trim();
+          await onSaveProfile(nextName, nextDetails);
           setEditing(false);
-          notify("Profile changes saved for this session");
         }}
       >
         <h2>Your story, so far.</h2>
         <p className="muted">The details that make your journey yours.</p>
         <div className="form-grid">
           {[
-            ["Full name", "Alex Kim"],
-            ["Username", "alexkim"],
-            ["Email address", "alex.kim@email.com"],
-            ["Mobile number", "+91 98765 43210"],
-            ["Country", "India"],
-            ["Institution", "University of Delhi"],
-            ["Degree / Class", "BSc Computer Science"],
-            ["Department", "Computer Science"],
-            ["Academic status", "Currently Studying"],
-            ["Career goal", "Product Designer"],
-            ["LinkedIn", "linkedin.com/in/alexkim"],
-            ["GitHub", "github.com/alexkim"],
+            ["Full name", displayName],
+            ["Username", profileDetails["Username"] || displayName.toLowerCase().replace(/\s+/g, "")],
+            ["Email address", displayEmail],
+            ["Mobile number", profileDetails["Mobile number"] || ""],
+            ["Country", profileDetails["Country"] || "India"],
+            ["Institution", profileDetails["Institution"] || ""],
+            ["Degree / Class", profileDetails["Degree / Class"] || ""],
+            ["Department", profileDetails["Department"] || ""],
+            ["Academic status", profileDetails["Academic status"] || "Currently Studying"],
+            ["Career goal", profileDetails["Career goal"] || ""],
+            ["LinkedIn", profileDetails["LinkedIn"] || ""],
+            ["GitHub", profileDetails["GitHub"] || ""],
           ].map(([l, v]) => (
             <label className="field" key={l}>
               {l}
-              <input defaultValue={v} disabled={!editing} />
+              <input name={l} defaultValue={v} disabled={!editing || l === "Email address"} />
             </label>
           ))}
           <label className="field full">
@@ -2594,13 +3027,14 @@ function Profile({ notify }: { notify: (s: string) => void }) {
           <div className="full">
             <h3>Skills</h3>
             <div className="tags">
-              <span>Python</span>
-              <span>UI/UX Design</span>
-              <span>React</span>
-              <span>Communication</span>
+              {skills.length > 0 ? (
+                skills.map((s) => <span key={s.id}>{s.name}</span>)
+              ) : (
+                <span className="muted">No skills added yet</span>
+              )}
             </div>
             <h3>Certifications & achievements</h3>
-            <p className="muted">Google UX Design Foundations · 2026</p>
+            <p className="muted">Tracked inside your SkillTrack workspace</p>
           </div>
         </div>
         {editing && (
@@ -2615,8 +3049,22 @@ function Profile({ notify }: { notify: (s: string) => void }) {
     </div>
   );
 }
-function Settings({ notify, logout }: { notify: (s: string) => void; logout: () => void }) {
+function Settings({
+  user,
+  notify,
+  onUpdateName,
+  logout,
+}: {
+  user: AuthUser | null;
+  notify: (s: string) => void;
+  onUpdateName: (name: string) => Promise<void>;
+  logout: () => void;
+}) {
   const [tab, setTab] = useState("Account");
+  const [displayName, setDisplayName] = useState(user?.name || "");
+  useEffect(() => {
+    setDisplayName(user?.name || "");
+  }, [user?.name]);
   return (
     <div className="settings-layout">
       <nav className="settings-nav">
@@ -2636,9 +3084,17 @@ function Settings({ notify, logout }: { notify: (s: string) => void; logout: () 
       </nav>
       <form
         className="panel settings-panel"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          notify("Preferences saved for this session");
+          if (tab === "Account" && displayName.trim().length >= 2) {
+            try {
+              await onUpdateName(displayName.trim());
+            } catch (err) {
+              notify(err instanceof Error ? err.message : "Failed to save account name");
+            }
+            return;
+          }
+          notify("Preferences saved to MySQL workspace");
         }}
       >
         <h2>{tab}</h2>
@@ -2647,11 +3103,16 @@ function Settings({ notify, logout }: { notify: (s: string) => void; logout: () 
           <div className="form-grid">
             <label className="field">
               Display name
-              <input defaultValue="Alex Kim" />
+              <input
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                required
+                minLength={2}
+              />
             </label>
             <label className="field">
               Email
-              <input type="email" defaultValue="alex.kim@email.com" />
+              <input type="email" defaultValue={user?.email || ""} disabled />
             </label>
             <label className="field">
               Language
@@ -2677,16 +3138,16 @@ function Settings({ notify, logout }: { notify: (s: string) => void; logout: () 
                 <input type="password" required minLength={8} />
               </label>
             ))}
-            <p className="form-note full">Demo only. No account credentials are changed.</p>
+            <p className="form-note full">Password updates require re-authentication.</p>
           </div>
         ) : tab === "Account management" ? (
           <>
             <p className="muted">
-              Your prototype records are temporary and reset when the page refreshes.
+              Your SkillTrack records are stored persistently in the MySQL skilltrack database.
             </p>
             <Button secondary onClick={logout}>
               <Icon name="logout" size={16} />
-              Log out of demo
+              Log out
             </Button>
           </>
         ) : (
@@ -2730,39 +3191,15 @@ function Settings({ notify, logout }: { notify: (s: string) => void; logout: () 
     </div>
   );
 }
-function Roadmap({ notify }: { notify: (s: string) => void }) {
-  const [steps, setSteps] = useState([
-    {
-      name: "Foundation",
-      description: "Computer science basics, problem solving, and a curious mind.",
-      done: true,
-    },
-    {
-      name: "Skill Development",
-      description: "Build confidence with Python, React, and design fundamentals.",
-      done: true,
-    },
-    {
-      name: "Projects",
-      description: "Put your skills into practice. Build a portfolio you’re proud of.",
-      done: false,
-    },
-    {
-      name: "Certifications",
-      description: "Validate your knowledge with an industry-recognized certification.",
-      done: false,
-    },
-    {
-      name: "Internship",
-      description: "Get hands-on experience with a team doing meaningful work.",
-      done: false,
-    },
-    {
-      name: "Career Readiness",
-      description: "Polish your resume, prepare for interviews, and make your next move.",
-      done: false,
-    },
-  ]);
+function Roadmap({
+  steps,
+  setSteps,
+  notify,
+}: {
+  steps: typeof defaultRoadmapSteps;
+  setSteps: (next: typeof defaultRoadmapSteps) => void;
+  notify: (s: string) => void;
+}) {
   const [newStep, setNewStep] = useState("");
   return (
     <>

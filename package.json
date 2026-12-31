@@ -4,8 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "start": "node scripts/dev-all.mjs",
     "dev": "vite",
-    "api": "node server/index.mjs",
+    "api": "node --env-file=.env server/index.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt"
